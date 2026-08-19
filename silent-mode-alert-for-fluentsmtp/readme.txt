@@ -30,9 +30,9 @@ Copyright 2026 Adam Bichler.
 
 == Features ==
 
-* Detects Fluent SMTP silent mode automatically.
-* Sends reminders through all active Fluent SMTP notification channels.
-* Supports Telegram, Slack, Discord, and Pushover through Fluent SMTP.
+* Detects FluentSMTP silent mode automatically.
+* Sends reminders through all active FluentSMTP notification channels.
+* Supports Telegram, Slack, Discord, and Pushover through FluentSMTP.
 * Configures the check interval in minutes, defaulting to 15 minutes.
 * Temporarily disables reminders until a selected date and time.
 * Automatically clears an expired notification pause.
@@ -76,7 +76,7 @@ It suppresses remote reminders until the selected date and time in the WordPress
 
 = Does the test button depend on silent mode being active? =
 
-No. The test button sends a test notification to the active Fluent SMTP channels regardless of the current silent mode setting or notification pause.
+No. The test button sends a test notification to the active FluentSMTP channels regardless of the current silent mode setting or notification pause.
 
 = Does the plugin replace Fluent SMTP? =
 
@@ -104,5 +104,5 @@ Refer to the selected service's terms and privacy policy before enabling its cha
 * Initial release.
 * Added silent mode checks and configurable WP-Cron interval.
 * Added notification pause and automatic expiry cleanup.
-* Added Fluent SMTP channel delivery and test notifications.
+* Added FluentSMTP channel delivery and test notifications.
 * Added dashboard warning and translation support.
