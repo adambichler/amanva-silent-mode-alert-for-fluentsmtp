@@ -3,8 +3,8 @@ Contributors: adambichler
 Tags: fluent smtp, silent mode, email notifications, smtp, alerts
 Requires at least: 6.5
 Requires PHP: 7.4
-Tested up to: 6.8
-Stable tag: 1.0.0
+Tested up to: 7.1
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -99,6 +99,13 @@ The plugin can use the following third-party services only when the administrato
 Refer to the selected service's terms and privacy policy before enabling its channel.
 
 == Changelog ==
+
+= 1.0.1 =
+* Moved the cron reschedule out of the settings sanitize callback into the option update hook.
+* Removed database writes from the settings getter; expired notification pauses are now cleaned up in the cron handler.
+* Added uninstall cleanup for the plugin option, scheduled event, and multisite installations.
+* Removed the manual translation loading call (WordPress.org loads translations automatically).
+* Improved coding standards compliance and escaping.
 
 = 1.0.0 =
 * Initial release.

@@ -18,3 +18,5 @@ RELEASE-PUBLISHING.md
 # Local dependency and test output.
 vendor/
 coverage/
+tools/
+raw_data/

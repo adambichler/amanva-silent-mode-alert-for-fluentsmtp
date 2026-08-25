@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<ruleset name="Silent Mode Alert for FluentSMTP">
+	<description>PHPCS ruleset for the Silent mode alert for FluentSMTP plugin.</description>
+
+	<rule ref="WordPress">
+		<!-- Class file keeps the plugin slug name required by WordPress.org. -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName" />
+	</rule>
+
+	<config name="testVersion" value="7.4-8.4" />
+</ruleset>

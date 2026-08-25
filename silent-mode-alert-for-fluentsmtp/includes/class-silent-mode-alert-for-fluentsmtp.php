@@ -1,427 +1,480 @@
 <?php
+/**
+ * Core plugin class: silent mode checks and Fluent SMTP notifications.
+ *
+ * @package SilentModeAlertForFluentSMTP
+ */
 
 namespace SilentModeAlertForFluentSMTP;
 
 use DateTimeImmutable;
 
-if (!defined('ABSPATH')) {
-    exit;
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
 }
 
 /**
  * Checks Fluent SMTP silent mode and delivers recurring notifications.
  */
-class SilentModeAlert
-{
-    const OPTION = 'silent_mode_alert_for_fluentsmtp_settings';
-    const CRON_HOOK = 'silent_mode_alert_for_fluentsmtp_check';
-    const CRON_SCHEDULE = 'silent_mode_alert_for_fluentsmtp_interval';
-    const DEFAULT_INTERVAL = 15;
+class SilentModeAlert {
 
-    private static $instance;
 
-    private static $pendingInterval;
 
-    /**
-     * Returns the shared plugin instance.
-     *
-     * @return self
-     */
-    public static function instance()
-    {
-        if (!self::$instance) {
-            self::$instance = new self();
-        }
+	const OPTION           = 'silent_mode_alert_for_fluentsmtp_settings';
+	const CRON_HOOK        = 'silent_mode_alert_for_fluentsmtp_check';
+	const CRON_SCHEDULE    = 'silent_mode_alert_for_fluentsmtp_interval';
+	const DEFAULT_INTERVAL = 15;
 
-        return self::$instance;
-    }
+	/**
+	 * Shared plugin instance.
+	 *
+	 * @var self|null
+	 */
+	private static $instance;
 
-    /**
-     * Registers plugin hooks.
-     *
-     * @return void
-     */
-    public function register()
-    {
-        add_filter('cron_schedules', [$this, 'addCronSchedule']);
-        add_action(self::CRON_HOOK, [$this, 'checkSilentMode']);
-        add_action('admin_menu', [$this, 'addSettingsPage']);
-        add_action('admin_init', [$this, 'registerSettings']);
-        add_action('admin_post_silent_mode_alert_for_fluentsmtp_test', [$this, 'handleTestNotification']);
-        add_action('admin_notices', [$this, 'showMissingChannelNotice']);
-    }
+	/**
+	 * Returns the shared plugin instance.
+	 *
+	 * @return self
+	 */
+	public static function instance() {
+		if ( ! self::$instance ) {
+			self::$instance = new self();
+		}
 
-    /**
-     * Schedules the initial check when the plugin is activated.
-     *
-     * @return void
-     */
-    public static function activate()
-    {
-        if (!get_option(self::OPTION)) {
-            add_option(self::OPTION, self::defaults());
-        }
+		return self::$instance;
+	}
 
-        add_filter('cron_schedules', [self::instance(), 'addCronSchedule']);
-        self::schedule();
-    }
+	/**
+	 * Registers plugin hooks.
+	 *
+	 * @return void
+	 */
+	public function register() {
+        // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Interval is user-configurable between 1 and 1440 minutes by design.
+		add_filter( 'cron_schedules', array( $this, 'add_cron_schedule' ) );
+		add_action( self::CRON_HOOK, array( $this, 'check_silent_mode' ) );
+		add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
+		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_action( 'admin_post_silent_mode_alert_for_fluentsmtp_test', array( $this, 'handle_test_notification' ) );
+		add_action( 'admin_notices', array( $this, 'show_missing_channel_notice' ) );
+		add_action( 'update_option_' . self::OPTION, array( $this, 'reschedule_cron' ), 10, 2 );
+	}
 
-    /**
-     * Clears the plugin's scheduled check when it is deactivated.
-     *
-     * @return void
-     */
-    public static function deactivate()
-    {
-        wp_clear_scheduled_hook(self::CRON_HOOK);
-    }
+	/**
+	 * Schedules the initial check when the plugin is activated.
+	 *
+	 * @return void
+	 */
+	public static function activate() {
+		if ( ! get_option( self::OPTION ) ) {
+			add_option( self::OPTION, self::defaults() );
+		}
 
-    /**
-     * Returns default plugin settings.
-     *
-     * @return array
-     */
-    private static function defaults()
-    {
-        return [
-            'interval' => self::DEFAULT_INTERVAL,
-            'snooze_until' => 0,
-        ];
-    }
+        // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Interval is user-configurable between 1 and 1440 minutes by design.
+		add_filter( 'cron_schedules', array( self::instance(), 'add_cron_schedule' ) );
+		self::schedule();
+	}
 
-    /**
-     * Returns sanitized settings with defaults applied.
-     *
-     * @return array
-     */
-    private function settings()
-    {
-        $settings = wp_parse_args((array) get_option(self::OPTION, []), self::defaults());
+	/**
+	 * Clears the plugin's scheduled check when it is deactivated.
+	 *
+	 * @return void
+	 */
+	public static function deactivate() {
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+	}
 
-        if (!empty($settings['snooze_until']) && (int) $settings['snooze_until'] <= time()) {
-            $settings['snooze_until'] = 0;
-            update_option(self::OPTION, $settings);
-        }
+	/**
+	 * Returns default plugin settings.
+	 *
+	 * @return array
+	 */
+	private static function defaults() {
+		return array(
+			'interval'     => self::DEFAULT_INTERVAL,
+			'snooze_until' => 0,
+		);
+	}
 
-        return $settings;
-    }
+	/**
+	 * Returns sanitized settings with defaults applied.
+	 *
+	 * Read-only: an expired snooze is treated as inactive without
+	 * writing to the database. The persisted value is cleaned up
+	 * inside the cron handler instead.
+	 *
+	 * @return array{interval: int, snooze_until: int}
+	 */
+	private function settings() {
+		$settings = wp_parse_args( (array) get_option( self::OPTION, array() ), self::defaults() );
 
-    /**
-     * Adds the configured recurring interval to WP-Cron.
-     *
-     * @param array $schedules Existing cron schedules.
-     * @return array
-     */
-    public function addCronSchedule($schedules)
-    {
-        $configuredInterval = self::$pendingInterval ?: $this->settings()['interval'];
-        $interval = max(1, min(1440, absint($configuredInterval)));
-        $schedules[self::CRON_SCHEDULE] = [
-            'interval' => $interval * MINUTE_IN_SECONDS,
-            'display' => sprintf(__('Every %d minutes', 'silent-mode-alert-for-fluentsmtp'), $interval),
-        ];
+		if ( ! empty( $settings['snooze_until'] ) && (int) $settings['snooze_until'] <= time() ) {
+			$settings['snooze_until'] = 0;
+		}
 
-        return $schedules;
-    }
+		return $settings;
+	}
 
-    /**
-     * Schedules one recurring check using the current interval.
-     *
-     * @return void
-     */
-    private static function schedule()
-    {
-        if (!wp_next_scheduled(self::CRON_HOOK)) {
-            wp_schedule_event(time() + MINUTE_IN_SECONDS, self::CRON_SCHEDULE, self::CRON_HOOK);
-        }
-    }
+	/**
+	 * Adds the configured recurring interval to WP-Cron.
+	 *
+	 * @param array $schedules Existing cron schedules.
+	 * @return array
+	 */
+	public function add_cron_schedule( $schedules ) {
+		$interval                         = max( 1, min( 1440, absint( $this->settings()['interval'] ) ) );
+		$schedules[ self::CRON_SCHEDULE ] = array(
+			'interval' => $interval * MINUTE_IN_SECONDS,
+			/* translators: %d: interval in minutes between silent mode checks. */
+			'display'  => sprintf( __( 'Every %d minutes', 'silent-mode-alert-for-fluentsmtp' ), $interval ),
+		);
 
-    /**
-     * Registers the settings and sanitization callback.
-     *
-     * @return void
-     */
-    public function registerSettings()
-    {
-        register_setting('silent_mode_alert_for_fluentsmtp', self::OPTION, [
-            'sanitize_callback' => [$this, 'sanitizeSettings'],
-            'default' => self::defaults(),
-        ]);
-    }
+		return $schedules;
+	}
 
-    /**
-     * Sanitizes settings submitted from the plugin settings page.
-     *
-     * @param array $input Submitted settings.
-     * @return array
-     */
-    public function sanitizeSettings($input)
-    {
-        $input = is_array($input) ? $input : [];
-        $interval = isset($input['interval']) ? absint($input['interval']) : self::DEFAULT_INTERVAL;
-        $interval = max(1, min(1440, $interval));
-        $snoozeUntil = 0;
+	/**
+	 * Schedules one recurring check using the current interval.
+	 *
+	 * @return void
+	 */
+	private static function schedule() {
+		if ( ! wp_next_scheduled( self::CRON_HOOK ) ) {
+			wp_schedule_event( time() + MINUTE_IN_SECONDS, self::CRON_SCHEDULE, self::CRON_HOOK );
+		}
+	}
 
-        if (!empty($input['snooze_until'])) {
-            $date = DateTimeImmutable::createFromFormat(
-                'Y-m-d\\TH:i',
-                sanitize_text_field($input['snooze_until']),
-                wp_timezone()
-            );
+	/**
+	 * Registers the settings and sanitization callback.
+	 *
+	 * @return void
+	 */
+	public function register_settings() {
+		register_setting(
+			'silent_mode_alert_for_fluentsmtp',
+			self::OPTION,
+			array(
+				'sanitize_callback' => array( $this, 'sanitize_settings' ),
+				'default'           => self::defaults(),
+			)
+		);
+	}
 
-            if ($date instanceof DateTimeImmutable && $date->getTimestamp() > time()) {
-                $snoozeUntil = $date->getTimestamp();
-            }
-        }
+	/**
+	 * Sanitizes settings submitted from the plugin settings page.
+	 *
+	 * Pure callback: the cron reschedule happens in the
+	 * `update_option_{$option}` hook after the option is saved.
+	 *
+	 * @param mixed $input Submitted settings.
+	 * @return array{interval: int, snooze_until: int}
+	 */
+	public function sanitize_settings( $input ) {
+		$input        = is_array( $input ) ? $input : array();
+		$interval     = isset( $input['interval'] ) ? absint( $input['interval'] ) : self::DEFAULT_INTERVAL;
+		$interval     = max( 1, min( 1440, $interval ) );
+		$snooze_until = 0;
 
-        $settings = [
-            'interval' => $interval,
-            'snooze_until' => $snoozeUntil,
-        ];
+		if ( ! empty( $input['snooze_until'] ) ) {
+			$date = DateTimeImmutable::createFromFormat(
+				'Y-m-d\\TH:i',
+				sanitize_text_field( $input['snooze_until'] ),
+				wp_timezone()
+			);
 
-        self::$pendingInterval = $interval;
-        wp_clear_scheduled_hook(self::CRON_HOOK);
-        wp_schedule_event(time() + MINUTE_IN_SECONDS, self::CRON_SCHEDULE, self::CRON_HOOK);
-        self::$pendingInterval = null;
+			if ( $date instanceof DateTimeImmutable && $date->getTimestamp() > time() ) {
+				$snooze_until = $date->getTimestamp();
+			}
+		}
 
-        return $settings;
-    }
+		return array(
+			'interval'     => $interval,
+			'snooze_until' => $snooze_until,
+		);
+	}
 
-    /**
-     * Adds the plugin settings screen.
-     *
-     * @return void
-     */
-    public function addSettingsPage()
-    {
-        add_options_page(
-            __('Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp'),
-            __('Silent mode alert', 'silent-mode-alert-for-fluentsmtp'),
-            'manage_options',
-            'silent-mode-alert-for-fluentsmtp',
-            [$this, 'renderSettingsPage']
-        );
-    }
+	/**
+	 * Reschedules the recurring check after the settings option is updated.
+	 *
+	 * Hooked to `update_option_{$option}` so it runs only when the
+	 * stored value actually changes, regardless of who updated it.
+	 *
+	 * @param array $old_value Previously stored settings.
+	 * @param array $new_value Newly stored settings.
+	 * @return void
+	 */
+	public function reschedule_cron( $old_value, $new_value ) {
+		$old_interval = isset( $old_value['interval'] ) ? absint( $old_value['interval'] ) : self::DEFAULT_INTERVAL;
+		$new_interval = isset( $new_value['interval'] ) ? absint( $new_value['interval'] ) : self::DEFAULT_INTERVAL;
 
-    /**
-     * Renders the plugin settings screen.
-     *
-     * @return void
-     */
-    public function renderSettingsPage()
-    {
-        if (!current_user_can('manage_options')) {
-            return;
-        }
+		if ( $old_interval === $new_interval ) {
+			return;
+		}
 
-        $settings = $this->settings();
-        $snooze = '';
-        if (!empty($settings['snooze_until'])) {
-            $snooze = wp_date('Y-m-d\\TH:i', (int) $settings['snooze_until'], wp_timezone());
-        }
+		wp_clear_scheduled_hook( self::CRON_HOOK );
+		wp_schedule_event( time() + MINUTE_IN_SECONDS, self::CRON_SCHEDULE, self::CRON_HOOK );
+	}
 
-        $testResult = isset($_GET['silent_mode_alert_for_fluentsmtp_test'])
-            ? sanitize_key(wp_unslash($_GET['silent_mode_alert_for_fluentsmtp_test']))
-            : '';
-?>
-        <div class="wrap">
-            <h1><?php echo esc_html__('Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp'); ?></h1>
-            <?php if ($testResult === 'success') : ?>
-                <div class="notice notice-success is-dismissible">
-                    <p><?php echo esc_html__('The test notification was sent to all active Fluent SMTP channels.', 'silent-mode-alert-for-fluentsmtp'); ?></p>
-                </div>
-            <?php elseif ($testResult === 'no_channels') : ?>
-                <div class="notice notice-error">
-                    <p><?php echo esc_html__('The test notification could not be sent because no active Fluent SMTP channel is configured.', 'silent-mode-alert-for-fluentsmtp'); ?></p>
-                </div>
-            <?php elseif ($testResult === 'unavailable') : ?>
-                <div class="notice notice-error">
-                    <p><?php echo esc_html__('The test notification could not be sent because Fluent SMTP is unavailable.', 'silent-mode-alert-for-fluentsmtp'); ?></p>
-                </div>
-            <?php endif; ?>
-            <form method="post" action="options.php">
-                <?php settings_fields('silent_mode_alert_for_fluentsmtp'); ?>
-                <table class="form-table" role="presentation">
-                    <tr>
-                        <th scope="row"><label
-                                for="silent-mode-alert-for-fluentsmtp-interval"><?php echo esc_html__('Check interval', 'silent-mode-alert-for-fluentsmtp'); ?></label>
-                        </th>
-                        <td>
-                            <input id="silent-mode-alert-for-fluentsmtp-interval"
-                                name="<?php echo esc_attr(self::OPTION); ?>[interval]" type="number" min="1" max="1440"
-                                value="<?php echo esc_attr($settings['interval']); ?>" />
-                            <span><?php echo esc_html__('minutes', 'silent-mode-alert-for-fluentsmtp'); ?></span>
-                        </td>
-                    </tr>
-                    <tr>
-                        <th scope="row"><label
-                                for="silent-mode-alert-for-fluentsmtp-snooze"><?php echo esc_html__('Disable notifications until', 'silent-mode-alert-for-fluentsmtp'); ?></label>
-                        </th>
-                        <td>
-                            <input id="silent-mode-alert-for-fluentsmtp-snooze"
-                                name="<?php echo esc_attr(self::OPTION); ?>[snooze_until]" type="datetime-local"
-                                value="<?php echo esc_attr($snooze); ?>" />
-                            <p class="description">
-                                <?php echo esc_html__('Leave empty to enable notifications immediately. The site timezone is used.', 'silent-mode-alert-for-fluentsmtp'); ?>
-                            </p>
-                        </td>
-                    </tr>
-                </table>
-                <?php submit_button(); ?>
-            </form>
-            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-                <input type="hidden" name="action" value="silent_mode_alert_for_fluentsmtp_test" />
-                <?php wp_nonce_field('silent_mode_alert_for_fluentsmtp_test'); ?>
-                <?php submit_button(__('Send test notification', 'silent-mode-alert-for-fluentsmtp'), 'secondary', 'submit', false); ?>
-            </form>
-        </div>
-    <?php
-    }
+	/**
+	 * Adds the plugin settings screen.
+	 *
+	 * @return void
+	 */
+	public function add_settings_page() {
+		add_options_page(
+			__( 'Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp' ),
+			__( 'Silent mode alert', 'silent-mode-alert-for-fluentsmtp' ),
+			'manage_options',
+			'silent-mode-alert-for-fluentsmtp',
+			array( $this, 'render_settings_page' )
+		);
+	}
 
-    /**
-     * Checks silent mode and sends a reminder to each active Fluent SMTP channel.
-     *
-     * @return void
-     */
-    public function checkSilentMode()
-    {
-        if (!function_exists('fluentMailGetSettings') || !class_exists('FluentMail\\App\\Services\\Notification\\Manager') || !class_exists('FluentMail\\App\\Services\\NotificationHelper')) {
-            return;
-        }
+	/**
+	 * Renders the plugin settings screen.
+	 *
+	 * @return void
+	 */
+	public function render_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 
-        $fluentSettings = fluentMailGetSettings([], false);
-        if (empty($fluentSettings['misc']['simulate_emails']) || $fluentSettings['misc']['simulate_emails'] !== 'yes') {
-            return;
-        }
+		$settings = $this->settings();
+		$snooze   = '';
+		if ( ! empty( $settings['snooze_until'] ) ) {
+			$snooze = wp_date( 'Y-m-d\\TH:i', (int) $settings['snooze_until'], wp_timezone() );
+		}
 
-        $settings = $this->settings();
-        if (!empty($settings['snooze_until']) && (int) $settings['snooze_until'] > time()) {
-            return;
-        }
+		// Result flag set by handle_test_notification() after a nonce-verified POST redirect.
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag set by the plugin's own nonce-protected redirect.
+		$test_result = isset( $_GET['silent_mode_alert_for_fluentsmtp_test'] )
+			? sanitize_key( wp_unslash( $_GET['silent_mode_alert_for_fluentsmtp_test'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag from the plugin's own redirect.
+			: '';
+		?>
+		<div class="wrap">
+			<h1><?php echo esc_html__( 'Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp' ); ?></h1>
+			<?php if ( 'success' === $test_result ) : ?>
+				<div class="notice notice-success is-dismissible">
+					<p><?php echo esc_html__( 'The test notification was sent to all active Fluent SMTP channels.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+				</div>
+			<?php elseif ( 'no_channels' === $test_result ) : ?>
+				<div class="notice notice-error">
+					<p><?php echo esc_html__( 'The test notification could not be sent because no active Fluent SMTP channel is configured.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+				</div>
+			<?php elseif ( 'unavailable' === $test_result ) : ?>
+				<div class="notice notice-error">
+					<p><?php echo esc_html__( 'The test notification could not be sent because Fluent SMTP is unavailable.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+				</div>
+			<?php endif; ?>
+			<form method="post" action="options.php">
+				<?php settings_fields( 'silent_mode_alert_for_fluentsmtp' ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label
+								for="silent-mode-alert-for-fluentsmtp-interval"><?php echo esc_html__( 'Check interval', 'silent-mode-alert-for-fluentsmtp' ); ?></label>
+						</th>
+						<td>
+							<input id="silent-mode-alert-for-fluentsmtp-interval"
+								name="<?php echo esc_attr( self::OPTION ); ?>[interval]" type="number" min="1" max="1440"
+								value="<?php echo esc_attr( $settings['interval'] ); ?>" />
+							<span><?php echo esc_html__( 'minutes', 'silent-mode-alert-for-fluentsmtp' ); ?></span>
+						</td>
+					</tr>
+					<tr>
+						<th scope="row"><label
+								for="silent-mode-alert-for-fluentsmtp-snooze"><?php echo esc_html__( 'Disable notifications until', 'silent-mode-alert-for-fluentsmtp' ); ?></label>
+						</th>
+						<td>
+							<input id="silent-mode-alert-for-fluentsmtp-snooze"
+								name="<?php echo esc_attr( self::OPTION ); ?>[snooze_until]" type="datetime-local"
+								value="<?php echo esc_attr( $snooze ); ?>" />
+							<p class="description">
+								<?php echo esc_html__( 'Leave empty to enable notifications immediately. The site timezone is used.', 'silent-mode-alert-for-fluentsmtp' ); ?>
+							</p>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button(); ?>
+			</form>
+			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="silent_mode_alert_for_fluentsmtp_test" />
+				<?php wp_nonce_field( 'silent_mode_alert_for_fluentsmtp_test' ); ?>
+				<?php submit_button( esc_html__( 'Send test notification', 'silent-mode-alert-for-fluentsmtp' ), 'secondary', 'submit', false ); ?>
+			</form>
+		</div>
+		<?php
+	}
 
-        $manager = new \FluentMail\App\Services\Notification\Manager();
-        $channels = $manager->getActiveChannels();
-        if (!$channels) {
-            return;
-        }
+	/**
+	 * Checks silent mode and sends a reminder to each active Fluent SMTP channel.
+	 *
+	 * Also clears a persisted snooze timestamp once it has expired; this is
+	 * the single write-capable context for option cleanup.
+	 *
+	 * @return void
+	 */
+	public function check_silent_mode() {
+		if ( ! function_exists( 'fluentMailGetSettings' ) || ! class_exists( 'FluentMail\\App\\Services\\Notification\\Manager' ) || ! class_exists( 'FluentMail\\App\\Services\\NotificationHelper' ) ) {
+			return;
+		}
 
-        $message = sprintf(
-            __('Fluent SMTP silent mode is still active on %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp'),
-            home_url('/')
-        );
+		$fluent_settings = fluentMailGetSettings( array(), false );
+		if ( empty( $fluent_settings['misc']['simulate_emails'] ) || 'yes' !== $fluent_settings['misc']['simulate_emails'] ) {
+			return;
+		}
 
-        foreach ($channels as $channel) {
-            $this->sendToChannel($channel, $message);
-        }
-    }
+		$settings = $this->settings();
+		if ( ! empty( $settings['snooze_until'] ) && (int) $settings['snooze_until'] > time() ) {
+			return;
+		}
 
-    /**
-     * Sends a test notification to all active Fluent SMTP channels.
-     *
-     * @return void
-     */
-    public function handleTestNotification()
-    {
-        if (!current_user_can('manage_options')) {
-            wp_die(esc_html__('You are not allowed to send test notifications.', 'silent-mode-alert-for-fluentsmtp'));
-        }
+		$this->clear_expired_snooze();
 
-        check_admin_referer('silent_mode_alert_for_fluentsmtp_test');
+		$manager  = new \FluentMail\App\Services\Notification\Manager();
+		$channels = $manager->getActiveChannels();
+		if ( ! $channels ) {
+			return;
+		}
 
-        $result = 'unavailable';
-        if (function_exists('fluentMailGetSettings') && class_exists('FluentMail\\App\\Services\\Notification\\Manager') && class_exists('FluentMail\\App\\Services\\NotificationHelper')) {
-            $manager = new \FluentMail\App\Services\Notification\Manager();
-            $channels = $manager->getActiveChannels();
+		$message = sprintf(
+			/* translators: %s: site home URL. */
+			__( 'Fluent SMTP silent mode is still active on %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp' ),
+			home_url( '/' )
+		);
 
-            if ($channels) {
-                $message = sprintf(
-                    __('Fluent SMTP silent mode test notification from %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp'),
-                    home_url('/')
-                );
+		foreach ( $channels as $channel ) {
+			$this->send_to_channel( $channel, $message );
+		}
+	}
 
-                foreach ($channels as $channel) {
-                    $this->sendToChannel($channel, $message);
-                }
+	/**
+	 * Removes an expired snooze timestamp from the stored settings.
+	 *
+	 * Only called from the cron handler so that option writes stay
+	 * out of read-only and frontend paths.
+	 *
+	 * @return void
+	 */
+	private function clear_expired_snooze() {
+		$stored = (array) get_option( self::OPTION, array() );
 
-                $result = 'success';
-            } else {
-                $result = 'no_channels';
-            }
-        }
+		if ( ! empty( $stored['snooze_until'] ) && (int) $stored['snooze_until'] <= time() ) {
+			$stored['snooze_until'] = 0;
+			update_option( self::OPTION, $stored );
+		}
+	}
 
-        $redirect = wp_get_referer();
-        if (!$redirect) {
-            $redirect = admin_url('options-general.php?page=silent-mode-alert-for-fluentsmtp');
-        }
+	/**
+	 * Sends a test notification to all active Fluent SMTP channels.
+	 *
+	 * @return void
+	 */
+	public function handle_test_notification() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You are not allowed to send test notifications.', 'silent-mode-alert-for-fluentsmtp' ) );
+		}
 
-        wp_safe_redirect(add_query_arg('silent_mode_alert_for_fluentsmtp_test', $result, $redirect));
-        exit;
-    }
+		check_admin_referer( 'silent_mode_alert_for_fluentsmtp_test' );
 
-    /**
-     * Delivers a reminder through one Fluent SMTP notification channel.
-     *
-     * @param array $channel Active channel data.
-     * @param string $message Reminder message.
-     * @return void
-     */
-    private function sendToChannel($channel, $message)
-    {
-        $driver = isset($channel['driver']) ? $channel['driver'] : '';
-        $channelSettings = isset($channel['settings']) && is_array($channel['settings']) ? $channel['settings'] : [];
-        $helper = 'FluentMail\\App\\Services\\NotificationHelper';
+		$result = 'unavailable';
+		if ( function_exists( 'fluentMailGetSettings' ) && class_exists( 'FluentMail\\App\\Services\\Notification\\Manager' ) && class_exists( 'FluentMail\\App\\Services\\NotificationHelper' ) ) {
+			$manager  = new \FluentMail\App\Services\Notification\Manager();
+			$channels = $manager->getActiveChannels();
 
-        if ($driver === 'telegram') {
-            $helper::sendFailedNotificationTele([
-                'token_id' => isset($channelSettings['token']) ? $channelSettings['token'] : '',
-                'provider' => 'Fluent SMTP',
-                'error_message' => $message,
-            ]);
-        } elseif ($driver === 'slack' && !empty($channelSettings['webhook_url'])) {
-            $helper::sendSlackMessage($message, $channelSettings['webhook_url'], false);
-        } elseif ($driver === 'discord' && !empty($channelSettings['webhook_url'])) {
-            $helper::sendDiscordMessage($message, $channelSettings['webhook_url'], false);
-        } elseif ($driver === 'pushover' && !empty($channelSettings['api_token']) && !empty($channelSettings['user_key'])) {
-            $helper::sendPushoverMessage($message, $channelSettings['api_token'], $channelSettings['user_key'], false, 1);
-        }
-    }
+			if ( $channels ) {
+				$message = sprintf(
+					/* translators: %s: site home URL. */
+					__( 'Fluent SMTP silent mode test notification from %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp' ),
+					home_url( '/' )
+				);
 
-    /**
-     * Shows an admin dashboard warning when silent mode has no delivery channel.
-     *
-     * @return void
-     */
-    public function showMissingChannelNotice()
-    {
-        if (!current_user_can('manage_options') || !function_exists('fluentMailGetSettings')) {
-            return;
-        }
+				foreach ( $channels as $channel ) {
+					$this->send_to_channel( $channel, $message );
+				}
 
-        $screen = get_current_screen();
-        if (!$screen || $screen->base !== 'dashboard') {
-            return;
-        }
+				$result = 'success';
+			} else {
+				$result = 'no_channels';
+			}
+		}
 
-        $fluentSettings = fluentMailGetSettings([], false);
-        if (empty($fluentSettings['misc']['simulate_emails']) || $fluentSettings['misc']['simulate_emails'] !== 'yes' || !class_exists('FluentMail\\App\\Services\\Notification\\Manager')) {
-            return;
-        }
+		$redirect = wp_get_referer();
+		if ( ! $redirect ) {
+			$redirect = admin_url( 'options-general.php?page=silent-mode-alert-for-fluentsmtp' );
+		}
 
-        $manager = new \FluentMail\App\Services\Notification\Manager();
-        if ($manager->getActiveChannels()) {
-            return;
-        }
-    ?>
-        <div class="notice notice-error" role="alert">
-            <p>
-                <?php
-                echo wp_kses_post(sprintf(
-                    __('<strong>Attention:</strong> Fluent SMTP silent mode is active, but no notification channel is configured. <a href="%s">Configure a channel</a> to receive reminders.', 'silent-mode-alert-for-fluentsmtp'),
-                    esc_url(admin_url('options-general.php?page=fluent-mail#/notification-settings'))
-                ));
-                ?>
-            </p>
-        </div>
-<?php
-    }
+		wp_safe_redirect( add_query_arg( 'silent_mode_alert_for_fluentsmtp_test', $result, $redirect ) );
+		exit;
+	}
+
+	/**
+	 * Delivers a reminder through one Fluent SMTP notification channel.
+	 *
+	 * @param array{driver?: string, settings?: array<string, mixed>} $channel Active channel data.
+	 * @param string                                                  $message Reminder message.
+	 * @return void
+	 */
+	private function send_to_channel( $channel, $message ) {
+		$driver           = isset( $channel['driver'] ) ? $channel['driver'] : '';
+		$channel_settings = isset( $channel['settings'] ) && is_array( $channel['settings'] ) ? $channel['settings'] : array();
+		$helper           = 'FluentMail\\App\\Services\\NotificationHelper';
+
+		if ( 'telegram' === $driver ) {
+			$helper::sendFailedNotificationTele(
+				array(
+					'token_id'      => isset( $channel_settings['token'] ) ? $channel_settings['token'] : '',
+					'provider'      => 'Fluent SMTP',
+					'error_message' => $message,
+				)
+			);
+		} elseif ( 'slack' === $driver && ! empty( $channel_settings['webhook_url'] ) ) {
+			$helper::sendSlackMessage( $message, $channel_settings['webhook_url'], false );
+		} elseif ( 'discord' === $driver && ! empty( $channel_settings['webhook_url'] ) ) {
+			$helper::sendDiscordMessage( $message, $channel_settings['webhook_url'], false );
+		} elseif ( 'pushover' === $driver && ! empty( $channel_settings['api_token'] ) && ! empty( $channel_settings['user_key'] ) ) {
+			$helper::sendPushoverMessage( $message, $channel_settings['api_token'], $channel_settings['user_key'], false, 1 );
+		}
+	}
+
+	/**
+	 * Shows an admin dashboard warning when silent mode has no delivery channel.
+	 *
+	 * @return void
+	 */
+	public function show_missing_channel_notice() {
+		if ( ! current_user_can( 'manage_options' ) || ! function_exists( 'fluentMailGetSettings' ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen || 'dashboard' !== $screen->base ) {
+			return;
+		}
+
+		$fluent_settings = fluentMailGetSettings( array(), false );
+		if ( empty( $fluent_settings['misc']['simulate_emails'] ) || 'yes' !== $fluent_settings['misc']['simulate_emails'] || ! class_exists( 'FluentMail\\App\\Services\\Notification\\Manager' ) ) {
+			return;
+		}
+
+		$manager = new \FluentMail\App\Services\Notification\Manager();
+		if ( $manager->getActiveChannels() ) {
+			return;
+		}
+		?>
+		<div class="notice notice-error" role="alert">
+			<p>
+				<?php
+				echo wp_kses_post(
+					sprintf(
+						/* translators: %s: URL of the Fluent SMTP notification settings page. */
+						__( '<strong>Attention:</strong> Fluent SMTP silent mode is active, but no notification channel is configured. <a href="%s">Configure a channel</a> to receive reminders.', 'silent-mode-alert-for-fluentsmtp' ),
+						esc_url( admin_url( 'options-general.php?page=fluent-mail#/notification-settings' ) )
+					)
+				);
+				?>
+			</p>
+		</div>
+		<?php
+	}
 }
