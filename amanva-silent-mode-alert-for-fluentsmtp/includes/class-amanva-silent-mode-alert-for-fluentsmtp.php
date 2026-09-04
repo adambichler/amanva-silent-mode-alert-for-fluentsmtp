@@ -231,6 +231,24 @@ class AmanvaSilentModeAlert {
 	}
 
 	/**
+	 * Adds a link to the plugin settings on the Plugins screen.
+	 *
+	 * @param array $links Existing plugin action links.
+	 * @return array
+	 */
+	public function add_settings_link( $links ) {
+		$settings_link = sprintf(
+			'<a href="%s">%s</a>',
+			esc_url( admin_url( 'options-general.php?page=amanva-silent-mode-alert-for-fluentsmtp' ) ),
+			esc_html__( 'Settings', 'amanva-silent-mode-alert-for-fluentsmtp' )
+		);
+
+		array_unshift( $links, $settings_link );
+
+		return $links;
+	}
+
+	/**
 	 * Renders the plugin settings screen.
 	 *
 	 * @return void

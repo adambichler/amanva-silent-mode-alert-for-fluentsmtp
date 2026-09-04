@@ -53,6 +53,9 @@ msgstr "Leer lassen, um Benachrichtigungen sofort zu aktivieren. Es wird die Zei
 msgid "Send test notification"
 msgstr "Testbenachrichtigung senden"
 
+msgid "Settings"
+msgstr "Einstellungen"
+
 #. translators: %s: site home URL.
 #, php-format
 msgid "FluentSMTP silent mode is still enabled on %s. Emails are currently not being sent."

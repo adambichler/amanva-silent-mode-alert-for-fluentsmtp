@@ -34,6 +34,11 @@ add_action(
 			false,
 			dirname( plugin_basename( __FILE__ ) ) . '/languages'
 		);
-		AmanvaSilentModeAlertForFluentSMTP\AmanvaSilentModeAlert::instance()->register();
+		$amanva_silent_mode_alert = AmanvaSilentModeAlertForFluentSMTP\AmanvaSilentModeAlert::instance();
+		$amanva_silent_mode_alert->register();
+		add_filter(
+			'plugin_action_links_' . plugin_basename( __FILE__ ),
+			array( $amanva_silent_mode_alert, 'add_settings_link' )
+		);
 	}
 );
