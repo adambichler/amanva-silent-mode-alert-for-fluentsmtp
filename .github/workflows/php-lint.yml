@@ -21,5 +21,5 @@ jobs:
 
       - name: Lint PHP files
         run: |
-          php -l silent-mode-alert-for-fluentsmtp/silent-mode-alert-for-fluentsmtp.php
-          php -l silent-mode-alert-for-fluentsmtp/includes/class-silent-mode-alert-for-fluentsmtp.php
+          php -l amanva-silent-mode-alert-for-fluentsmtp/amanva-silent-mode-alert-for-fluentsmtp.php
+          php -l amanva-silent-mode-alert-for-fluentsmtp/includes/class-amanva-silent-mode-alert-for-fluentsmtp.php

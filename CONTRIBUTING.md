@@ -1,13 +1,13 @@
 # Contributing
 
-Thank you for helping improve Silent mode alert for FluentSMTP.
+Vielen Dank, dass du Amanva - Silent Mode Alert for FluentSMTP verbesserst.
 
 ## Before submitting a change
 
-1. Confirm the change works with WordPress 6.5 or newer and the current supported FluentSMTP release.
-2. Run the PHP syntax checks from the project README.
-3. Test the affected workflow with FluentSMTP active, including the unavailable-dependency path when relevant.
-4. Keep user-facing strings translatable and preserve the existing text domain.
-5. Do not include generated ZIP files, credentials, or macOS metadata in commits.
+1. Stelle sicher, dass die Änderung mit WordPress 6.5 oder neuer sowie der aktuell unterstützten FluentSMTP-Version funktioniert.
+2. Führe die PHP-Syntaxprüfungen aus der Projekt-README aus.
+3. Teste den betroffenen Ablauf mit aktivem FluentSMTP, einschließlich des Falls einer nicht verfügbaren Abhängigkeit, falls relevant.
+4. Halte sichtbare Texte übersetzbar und verwende die bestehende Text-Domain.
+5. Nimm keine generierten ZIP-Dateien, Zugangsdaten oder macOS-Metadaten in Commits auf.
 
-Bug reports and feature requests can be opened as GitHub issues. User support belongs in the WordPress.org support forum.
+Fehlerberichte und Funktionswünsche können als GitHub-Issues erstellt werden. Nutzersupport gehört in das WordPress.org-Supportforum.

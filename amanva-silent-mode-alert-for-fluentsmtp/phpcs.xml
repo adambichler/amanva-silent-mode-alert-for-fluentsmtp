@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<ruleset name="Amanva - Silent Mode Alert for FluentSMTP">
+	<description>PHPCS-Regeln für das Plugin Amanva - Silent Mode Alert for FluentSMTP.</description>
+
+	<rule ref="WordPress">
+		<!-- Die Klassen-Datei verwendet den für WordPress.org benötigten Plugin-Slug. -->
+		<exclude name="WordPress.Files.FileName.InvalidClassFileName" />
+	</rule>
+
+	<config name="testVersion" value="7.4-8.4" />
+</ruleset>

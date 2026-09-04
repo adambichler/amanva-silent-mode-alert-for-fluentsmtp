@@ -1,11 +1,11 @@
 <?php
 /**
- * Core plugin class: silent mode checks and Fluent SMTP notifications.
+ * Kernklasse für Prüfungen des stillen Modus und FluentSMTP-Benachrichtigungen.
  *
- * @package SilentModeAlertForFluentSMTP
+ * @package AmanvaSilentModeAlertForFluentSMTP
  */
 
-namespace SilentModeAlertForFluentSMTP;
+namespace AmanvaSilentModeAlertForFluentSMTP;
 
 use DateTimeImmutable;
 
@@ -14,15 +14,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Checks Fluent SMTP silent mode and delivers recurring notifications.
+ * Prüft den stillen Modus von FluentSMTP und versendet wiederkehrende Benachrichtigungen.
  */
-class SilentModeAlert {
+class AmanvaSilentModeAlert {
 
 
 
-	const OPTION           = 'silent_mode_alert_for_fluentsmtp_settings';
-	const CRON_HOOK        = 'silent_mode_alert_for_fluentsmtp_check';
-	const CRON_SCHEDULE    = 'silent_mode_alert_for_fluentsmtp_interval';
+	const OPTION           = 'amanva_silent_mode_alert_for_fluentsmtp_settings';
+	const CRON_HOOK        = 'amanva_silent_mode_alert_for_fluentsmtp_check';
+	const CRON_SCHEDULE    = 'amanva_silent_mode_alert_for_fluentsmtp_interval';
 	const DEFAULT_INTERVAL = 15;
 
 	/**
@@ -56,7 +56,7 @@ class SilentModeAlert {
 		add_action( self::CRON_HOOK, array( $this, 'check_silent_mode' ) );
 		add_action( 'admin_menu', array( $this, 'add_settings_page' ) );
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
-		add_action( 'admin_post_silent_mode_alert_for_fluentsmtp_test', array( $this, 'handle_test_notification' ) );
+		add_action( 'admin_post_amanva_silent_mode_alert_for_fluentsmtp_test', array( $this, 'handle_test_notification' ) );
 		add_action( 'admin_notices', array( $this, 'show_missing_channel_notice' ) );
 		add_action( 'update_option_' . self::OPTION, array( $this, 'reschedule_cron' ), 10, 2 );
 	}
@@ -127,7 +127,7 @@ class SilentModeAlert {
 		$schedules[ self::CRON_SCHEDULE ] = array(
 			'interval' => $interval * MINUTE_IN_SECONDS,
 			/* translators: %d: interval in minutes between silent mode checks. */
-			'display'  => sprintf( __( 'Every %d minutes', 'silent-mode-alert-for-fluentsmtp' ), $interval ),
+			'display'  => sprintf( __( 'Alle %d Minuten', 'amanva-silent-mode-alert-for-fluentsmtp' ), $interval ),
 		);
 
 		return $schedules;
@@ -151,7 +151,7 @@ class SilentModeAlert {
 	 */
 	public function register_settings() {
 		register_setting(
-			'silent_mode_alert_for_fluentsmtp',
+			'amanva_silent_mode_alert_for_fluentsmtp',
 			self::OPTION,
 			array(
 				'sanitize_callback' => array( $this, 'sanitize_settings' ),
@@ -222,10 +222,10 @@ class SilentModeAlert {
 	 */
 	public function add_settings_page() {
 		add_options_page(
-			__( 'Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp' ),
-			__( 'Silent mode alert', 'silent-mode-alert-for-fluentsmtp' ),
+			__( 'Amanva - Silent Mode Alert for FluentSMTP', 'amanva-silent-mode-alert-for-fluentsmtp' ),
+			__( 'Silent Mode Alert', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 			'manage_options',
-			'silent-mode-alert-for-fluentsmtp',
+			'amanva-silent-mode-alert-for-fluentsmtp',
 			array( $this, 'render_settings_page' )
 		);
 	}
@@ -248,49 +248,49 @@ class SilentModeAlert {
 
 		// Result flag set by handle_test_notification() after a nonce-verified POST redirect.
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag set by the plugin's own nonce-protected redirect.
-		$test_result = isset( $_GET['silent_mode_alert_for_fluentsmtp_test'] )
-			? sanitize_key( wp_unslash( $_GET['silent_mode_alert_for_fluentsmtp_test'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag from the plugin's own redirect.
+		$test_result = isset( $_GET['amanva_silent_mode_alert_for_fluentsmtp_test'] )
+			? sanitize_key( wp_unslash( $_GET['amanva_silent_mode_alert_for_fluentsmtp_test'] ) ) // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only display flag from the plugin's own nonce-protected redirect.
 			: '';
 		?>
 		<div class="wrap">
-			<h1><?php echo esc_html__( 'Silent mode alert for FluentSMTP', 'silent-mode-alert-for-fluentsmtp' ); ?></h1>
+			<h1><?php echo esc_html__( 'Amanva - Silent Mode Alert for FluentSMTP', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></h1>
 			<?php if ( 'success' === $test_result ) : ?>
 				<div class="notice notice-success is-dismissible">
-					<p><?php echo esc_html__( 'The test notification was sent to all active Fluent SMTP channels.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+					<p><?php echo esc_html__( 'Die Testbenachrichtigung wurde an alle aktiven FluentSMTP-Kanäle gesendet.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></p>
 				</div>
 			<?php elseif ( 'no_channels' === $test_result ) : ?>
 				<div class="notice notice-error">
-					<p><?php echo esc_html__( 'The test notification could not be sent because no active Fluent SMTP channel is configured.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+					<p><?php echo esc_html__( 'Die Testbenachrichtigung konnte nicht gesendet werden, weil kein aktiver FluentSMTP-Kanal konfiguriert ist.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></p>
 				</div>
 			<?php elseif ( 'unavailable' === $test_result ) : ?>
 				<div class="notice notice-error">
-					<p><?php echo esc_html__( 'The test notification could not be sent because Fluent SMTP is unavailable.', 'silent-mode-alert-for-fluentsmtp' ); ?></p>
+					<p><?php echo esc_html__( 'Die Testbenachrichtigung konnte nicht gesendet werden, weil FluentSMTP nicht verfügbar ist.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></p>
 				</div>
 			<?php endif; ?>
 			<form method="post" action="options.php">
-				<?php settings_fields( 'silent_mode_alert_for_fluentsmtp' ); ?>
+				<?php settings_fields( 'amanva_silent_mode_alert_for_fluentsmtp' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
 						<th scope="row"><label
-								for="silent-mode-alert-for-fluentsmtp-interval"><?php echo esc_html__( 'Check interval', 'silent-mode-alert-for-fluentsmtp' ); ?></label>
+								for="amanva-silent-mode-alert-for-fluentsmtp-interval"><?php echo esc_html__( 'Prüfintervall', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></label>
 						</th>
 						<td>
-							<input id="silent-mode-alert-for-fluentsmtp-interval"
+							<input id="amanva-silent-mode-alert-for-fluentsmtp-interval"
 								name="<?php echo esc_attr( self::OPTION ); ?>[interval]" type="number" min="1" max="1440"
 								value="<?php echo esc_attr( $settings['interval'] ); ?>" />
-							<span><?php echo esc_html__( 'minutes', 'silent-mode-alert-for-fluentsmtp' ); ?></span>
+							<span><?php echo esc_html__( 'Minuten', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></span>
 						</td>
 					</tr>
 					<tr>
 						<th scope="row"><label
-								for="silent-mode-alert-for-fluentsmtp-snooze"><?php echo esc_html__( 'Disable notifications until', 'silent-mode-alert-for-fluentsmtp' ); ?></label>
+								for="amanva-silent-mode-alert-for-fluentsmtp-snooze"><?php echo esc_html__( 'Benachrichtigungen deaktivieren bis', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></label>
 						</th>
 						<td>
-							<input id="silent-mode-alert-for-fluentsmtp-snooze"
+							<input id="amanva-silent-mode-alert-for-fluentsmtp-snooze"
 								name="<?php echo esc_attr( self::OPTION ); ?>[snooze_until]" type="datetime-local"
 								value="<?php echo esc_attr( $snooze ); ?>" />
 							<p class="description">
-								<?php echo esc_html__( 'Leave empty to enable notifications immediately. The site timezone is used.', 'silent-mode-alert-for-fluentsmtp' ); ?>
+								<?php echo esc_html__( 'Leer lassen, um Benachrichtigungen sofort zu aktivieren. Es wird die Zeitzone der Website verwendet.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?>
 							</p>
 						</td>
 					</tr>
@@ -298,9 +298,9 @@ class SilentModeAlert {
 				<?php submit_button(); ?>
 			</form>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-				<input type="hidden" name="action" value="silent_mode_alert_for_fluentsmtp_test" />
-				<?php wp_nonce_field( 'silent_mode_alert_for_fluentsmtp_test' ); ?>
-				<?php submit_button( esc_html__( 'Send test notification', 'silent-mode-alert-for-fluentsmtp' ), 'secondary', 'submit', false ); ?>
+				<input type="hidden" name="action" value="amanva_silent_mode_alert_for_fluentsmtp_test" />
+				<?php wp_nonce_field( 'amanva_silent_mode_alert_for_fluentsmtp_test' ); ?>
+				<?php submit_button( esc_html__( 'Testbenachrichtigung senden', 'amanva-silent-mode-alert-for-fluentsmtp' ), 'secondary', 'submit', false ); ?>
 			</form>
 		</div>
 		<?php
@@ -339,7 +339,7 @@ class SilentModeAlert {
 
 		$message = sprintf(
 			/* translators: %s: site home URL. */
-			__( 'Fluent SMTP silent mode is still active on %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp' ),
+			__( 'Der stille Modus von FluentSMTP ist auf %s weiterhin aktiv. E-Mails werden derzeit nicht versendet.', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 			home_url( '/' )
 		);
 
@@ -372,10 +372,10 @@ class SilentModeAlert {
 	 */
 	public function handle_test_notification() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You are not allowed to send test notifications.', 'silent-mode-alert-for-fluentsmtp' ) );
+			wp_die( esc_html__( 'Du bist nicht berechtigt, Testbenachrichtigungen zu senden.', 'amanva-silent-mode-alert-for-fluentsmtp' ) );
 		}
 
-		check_admin_referer( 'silent_mode_alert_for_fluentsmtp_test' );
+		check_admin_referer( 'amanva_silent_mode_alert_for_fluentsmtp_test' );
 
 		$result = 'unavailable';
 		if ( function_exists( 'fluentMailGetSettings' ) && class_exists( 'FluentMail\\App\\Services\\Notification\\Manager' ) && class_exists( 'FluentMail\\App\\Services\\NotificationHelper' ) ) {
@@ -385,7 +385,7 @@ class SilentModeAlert {
 			if ( $channels ) {
 				$message = sprintf(
 					/* translators: %s: site home URL. */
-					__( 'Fluent SMTP silent mode test notification from %s. Emails are currently not being sent.', 'silent-mode-alert-for-fluentsmtp' ),
+					__( 'Testbenachrichtigung zum stillen Modus von FluentSMTP auf %s. E-Mails werden derzeit nicht versendet.', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 					home_url( '/' )
 				);
 
@@ -401,10 +401,10 @@ class SilentModeAlert {
 
 		$redirect = wp_get_referer();
 		if ( ! $redirect ) {
-			$redirect = admin_url( 'options-general.php?page=silent-mode-alert-for-fluentsmtp' );
+			$redirect = admin_url( 'options-general.php?page=amanva-silent-mode-alert-for-fluentsmtp' );
 		}
 
-		wp_safe_redirect( add_query_arg( 'silent_mode_alert_for_fluentsmtp_test', $result, $redirect ) );
+		wp_safe_redirect( add_query_arg( 'amanva_silent_mode_alert_for_fluentsmtp_test', $result, $redirect ) );
 		exit;
 	}
 
@@ -468,7 +468,7 @@ class SilentModeAlert {
 				echo wp_kses_post(
 					sprintf(
 						/* translators: %s: URL of the Fluent SMTP notification settings page. */
-						__( '<strong>Attention:</strong> Fluent SMTP silent mode is active, but no notification channel is configured. <a href="%s">Configure a channel</a> to receive reminders.', 'silent-mode-alert-for-fluentsmtp' ),
+						__( '<strong>Achtung:</strong> Der stille Modus von FluentSMTP ist aktiv, aber kein Benachrichtigungskanal ist konfiguriert. <a href="%s">Konfiguriere einen Kanal</a>, um Erinnerungen zu erhalten.', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 						esc_url( admin_url( 'options-general.php?page=fluent-mail#/notification-settings' ) )
 					)
 				);
