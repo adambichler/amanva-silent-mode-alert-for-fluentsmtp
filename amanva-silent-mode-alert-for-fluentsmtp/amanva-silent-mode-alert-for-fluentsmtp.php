@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Amanva - Silent Mode Alert for FluentSMTP
- * Description: Sendet Warnungen über FluentSMTP-Kanäle, während der stille Modus aktiv ist.
- * Version: 1.0.3
+ * Description: Sends alerts through FluentSMTP channels while silent mode is active.
+ * Version: 1.0.4
  * Author: Adam Bichler
  * License: GPL-2.0-or-later
  * Requires at least: 6.5
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AMANVA_SILENT_MODE_ALERT_FOR_FLUENTSMTP_VERSION', '1.0.3' );
+define( 'AMANVA_SILENT_MODE_ALERT_FOR_FLUENTSMTP_VERSION', '1.0.4' );
 
 require_once __DIR__ . '/includes/class-amanva-silent-mode-alert-for-fluentsmtp.php';
 

@@ -4,7 +4,7 @@ Tags: fluent smtp, silent mode, email notifications, smtp, alerts
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -52,7 +52,7 @@ For support, use the support forum on the plugin's WordPress.org page. The sourc
 3. Ensure that FluentSMTP is installed and active.
 4. Configure at least one notification channel in FluentSMTP.
 5. Open **Settings > Silent Mode Alert** to configure the interval and notification pause.
-6. Use **Testbenachrichtigung senden** to verify the configured channels.
+6. Use **Send test notification** to verify the configured channels.
 
 == Frequently Asked Questions ==
 
@@ -97,6 +97,9 @@ The plugin can use the following third-party services only when the administrato
 Review the selected service's terms and privacy policy before enabling a channel.
 
 == Changelog ==
+
+= 1.0.4 =
+* Translated all plugin interface strings, notifications, and code comments into English.
 
 = 1.0.3 =
 * Updated the WordPress.org readme to standard English.
