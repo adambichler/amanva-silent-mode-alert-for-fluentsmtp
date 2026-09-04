@@ -222,7 +222,7 @@ class AmanvaSilentModeAlert {
 	 */
 	public function add_settings_page() {
 		add_options_page(
-			__( 'Amanva - Silent Mode Alert for FluentSMTP', 'amanva-silent-mode-alert-for-fluentsmtp' ),
+			_x( 'Amanva - Silent Mode Alert for FluentSMTP', 'Settings page title', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 			__( 'Silent Mode Alert', 'amanva-silent-mode-alert-for-fluentsmtp' ),
 			'manage_options',
 			'amanva-silent-mode-alert-for-fluentsmtp',
@@ -253,7 +253,7 @@ class AmanvaSilentModeAlert {
 			: '';
 		?>
 		<div class="wrap">
-			<h1><?php echo esc_html__( 'Amanva - Silent Mode Alert for FluentSMTP', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></h1>
+			<h1><?php echo esc_html_x( 'Amanva - Silent Mode Alert for FluentSMTP', 'Settings page title', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></h1>
 			<?php if ( 'success' === $test_result ) : ?>
 				<div class="notice notice-success is-dismissible">
 					<p><?php echo esc_html__( 'The test notification was sent to all active FluentSMTP channels.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></p>

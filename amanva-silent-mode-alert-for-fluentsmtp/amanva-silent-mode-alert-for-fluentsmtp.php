@@ -9,6 +9,7 @@
  * Requires PHP: 7.4
  * Requires Plugins: fluent-smtp
  * Text Domain: amanva-silent-mode-alert-for-fluentsmtp
+ * Domain Path: /languages
  *
  * @package AmanvaSilentModeAlertForFluentSMTP
  */
@@ -27,7 +28,12 @@ register_deactivation_hook( __FILE__, array( 'AmanvaSilentModeAlertForFluentSMTP
 add_action(
 	'plugins_loaded',
 	function () {
-		// Translations are loaded automatically for plugins hosted on WordPress.org.
+		// WordPress.org-Übersetzungen werden automatisch geladen; der lokale Pfad stellt gebündelte Übersetzungen bereit.
+		load_plugin_textdomain(
+			'amanva-silent-mode-alert-for-fluentsmtp',
+			false,
+			dirname( plugin_basename( __FILE__ ) ) . '/languages'
+		);
 		AmanvaSilentModeAlertForFluentSMTP\AmanvaSilentModeAlert::instance()->register();
 	}
 );

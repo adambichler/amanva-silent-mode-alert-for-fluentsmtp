@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Amanva - Silent Mode Alert for FluentSMTP 1.0.4\n"
+"PO-Revision-Date: 2026-09-04 00:00+0200\n"
+"Last-Translator: Amanva Contributors\n"
+"Language-Team: German\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. translators: %d: interval in minutes between silent mode checks.
+#, php-format
+msgid "Every %d minutes"
+msgstr "Alle %d Minuten"
+
+msgid "Amanva - Silent Mode Alert for FluentSMTP"
+msgstr "Amanva - Silent Mode Alert for FluentSMTP"
+
+msgctxt "Settings page title"
+msgid "Amanva - Silent Mode Alert for FluentSMTP"
+msgstr "Silent Mode Alert for FluentSMTP"
+
+msgid "Silent Mode Alert"
+msgstr "Silent Mode Alert"
+
+#. Description of the plugin.
+msgid "Sends alerts through FluentSMTP channels while silent mode is active."
+msgstr "Sendet Warnungen über FluentSMTP-Kanäle, während die E-Mail-Simulation aktiv ist."
+
+msgid "The test notification was sent to all active FluentSMTP channels."
+msgstr "Die Testbenachrichtigung wurde an alle aktiven FluentSMTP-Kanäle gesendet."
+
+msgid "The test notification could not be sent because no active FluentSMTP channel is configured."
+msgstr "Die Testbenachrichtigung konnte nicht gesendet werden, weil kein aktiver FluentSMTP-Kanal konfiguriert ist."
+
+msgid "The test notification could not be sent because FluentSMTP is unavailable."
+msgstr "Die Testbenachrichtigung konnte nicht gesendet werden, weil FluentSMTP nicht verfügbar ist."
+
+msgid "Check interval"
+msgstr "Prüfintervall"
+
+msgid "Minutes"
+msgstr "Minuten"
+
+msgid "Disable notifications until"
+msgstr "Benachrichtigungen deaktivieren bis"
+
+msgid "Leave empty to enable notifications immediately. The website timezone is used."
+msgstr "Leer lassen, um Benachrichtigungen sofort zu aktivieren. Es wird die Zeitzone der Website verwendet."
+
+msgid "Send test notification"
+msgstr "Testbenachrichtigung senden"
+
+#. translators: %s: site home URL.
+#, php-format
+msgid "FluentSMTP silent mode is still enabled on %s. Emails are currently not being sent."
+msgstr "Die E-Mail-Simulation von FluentSMTP ist auf %s weiterhin aktiviert. E-Mails werden derzeit nicht versendet."
+
+msgid "You are not authorized to send test notifications."
+msgstr "Sie sind nicht berechtigt, Testbenachrichtigungen zu senden."
+
+#. translators: %s: site home URL.
+#, php-format
+msgid "Test notification for FluentSMTP silent mode on %s. Emails are currently not being sent."
+msgstr "Testbenachrichtigung für die E-Mail-Simulation von FluentSMTP auf %s. E-Mails werden derzeit nicht versendet."
+
+#. translators: %s: URL of the Fluent SMTP notification settings page.
+#, php-format
+msgid "<strong>Attention:</strong> FluentSMTP silent mode is active, but no notification channel is configured. <a href=\"%s\">Configure a channel</a> to receive reminders."
+msgstr "<strong>Achtung:</strong> Die E-Mail-Simulation von FluentSMTP ist aktiv, aber kein Benachrichtigungskanal ist konfiguriert. <a href=\"%s\">Kanal konfigurieren</a>, um Erinnerungen zu erhalten."
