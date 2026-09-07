@@ -163,27 +163,45 @@ class AmanvaSilentModeAlert {
 	/**
 	 * Sanitizes settings submitted from the plugin settings page.
 	 *
-	 * Pure callback: the cron reschedule happens in the
-	 * `update_option_{$option}` hook after the option is saved.
+	 * Invalid notification pauses are rejected while preserving the stored
+	 * settings; cron rescheduling happens after a successful option update.
 	 *
 	 * @param mixed $input Submitted settings.
 	 * @return array{interval: int, snooze_until: int}
 	 */
 	public function sanitize_settings( $input ) {
-		$input        = is_array( $input ) ? $input : array();
-		$interval     = isset( $input['interval'] ) ? absint( $input['interval'] ) : self::DEFAULT_INTERVAL;
-		$interval     = max( 1, min( 1440, $interval ) );
-		$snooze_until = 0;
+		$input           = is_array( $input ) ? $input : array();
+		$interval        = isset( $input['interval'] ) ? absint( $input['interval'] ) : self::DEFAULT_INTERVAL;
+		$interval        = max( 1, min( 1440, $interval ) );
+		$snooze_until    = 0;
+		$stored_settings = wp_parse_args( (array) get_option( self::OPTION, array() ), self::defaults() );
 
 		if ( ! empty( $input['snooze_until'] ) ) {
+			$snooze_input = sanitize_text_field( $input['snooze_until'] );
 			$date = DateTimeImmutable::createFromFormat(
 				'Y-m-d\\TH:i',
-				sanitize_text_field( $input['snooze_until'] ),
+				$snooze_input,
 				wp_timezone()
 			);
+			$date_errors = DateTimeImmutable::getLastErrors();
+			$has_errors  = is_array( $date_errors ) && ( $date_errors['warning_count'] > 0 || $date_errors['error_count'] > 0 );
 
-			if ( $date instanceof DateTimeImmutable && $date->getTimestamp() > time() ) {
+			if (
+				$date instanceof DateTimeImmutable
+				&& ! $has_errors
+				&& $date->format( 'Y-m-d\\TH:i' ) === $snooze_input
+				&& $date->getTimestamp() > time()
+			) {
 				$snooze_until = $date->getTimestamp();
+			} else {
+				add_settings_error(
+					self::OPTION,
+					'invalid_snooze_until',
+					__( 'Please enter a future date and time for the notification pause.', 'amanva-silent-mode-alert-for-fluentsmtp' ),
+					'error'
+				);
+
+				return $stored_settings;
 			}
 		}
 
@@ -272,6 +290,7 @@ class AmanvaSilentModeAlert {
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html_x( 'Amanva - Silent Mode Alert for FluentSMTP', 'Settings page title', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></h1>
+			<?php settings_errors( self::OPTION ); ?>
 			<?php if ( 'success' === $test_result ) : ?>
 				<div class="notice notice-success is-dismissible">
 					<p><?php echo esc_html__( 'The test notification was sent to all active FluentSMTP channels.', 'amanva-silent-mode-alert-for-fluentsmtp' ); ?></p>

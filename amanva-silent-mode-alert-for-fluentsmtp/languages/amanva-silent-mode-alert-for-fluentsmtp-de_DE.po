@@ -1,6 +1,6 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Amanva - Silent Mode Alert for FluentSMTP 1.0.5\n"
+"Project-Id-Version: Amanva - Silent Mode Alert for FluentSMTP 1.0.6\n"
 "PO-Revision-Date: 2026-09-04 00:00+0200\n"
 "Last-Translator: Amanva Contributors\n"
 "Language-Team: German\n"
@@ -49,6 +49,9 @@ msgstr "Benachrichtigungen deaktivieren bis"
 
 msgid "Leave empty to enable notifications immediately. The website timezone is used."
 msgstr "Leer lassen, um Benachrichtigungen sofort zu aktivieren. Es wird die Zeitzone der Website verwendet."
+
+msgid "Please enter a future date and time for the notification pause."
+msgstr "Bitte geben Sie ein zukünftiges Datum und eine zukünftige Uhrzeit für die Benachrichtigungspause ein."
 
 msgid "Send test notification"
 msgstr "Testbenachrichtigung senden"
