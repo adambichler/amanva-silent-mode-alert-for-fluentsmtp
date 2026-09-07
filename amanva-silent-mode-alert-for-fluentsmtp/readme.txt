@@ -4,7 +4,7 @@ Tags: fluent smtp, silent mode, email notifications, smtp, alerts
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.1
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -95,6 +95,9 @@ The plugin can use the following third-party services only when the administrato
 Review the selected service's terms and privacy policy before enabling a channel.
 
 == Changelog ==
+
+= 1.0.7 =
+* Improved validation and handling of notification pause values.
 
 = 1.0.6 =
 * Preserved valid notification pause values and added validation for past dates.
