@@ -20,12 +20,6 @@ When silent mode is enabled but no FluentSMTP notification channel is configured
 
 This independent plugin is not affiliated with, endorsed by, or supported by FluentSMTP.
 
-== Author ==
-
-Amanva - Silent Mode Alert for FluentSMTP is developed and maintained by Adam Bichler.
-
-For support, use the support forum on the plugin's WordPress.org page. The source code is maintained on [GitHub](https://github.com/adambichler/amanva-silent-mode-alert-for-fluentsmtp).
-
 == Features ==
 
 * Automatically detects FluentSMTP silent mode.
@@ -79,6 +73,10 @@ No. The test button sends a test notification to the active FluentSMTP channels 
 = Does the plugin replace FluentSMTP? =
 
 No. FluentSMTP remains responsible for email delivery and notification channel configuration. This plugin only monitors the silent mode setting and sends reminders through FluentSMTP.
+
+== Support ==
+
+For support, use the support forum on the plugin's WordPress.org page. The source code is maintained on [GitHub](https://github.com/adambichler/amanva-silent-mode-alert-for-fluentsmtp).
 
 == Privacy ==
 
