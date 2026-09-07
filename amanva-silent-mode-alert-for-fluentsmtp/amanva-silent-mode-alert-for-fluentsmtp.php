@@ -28,12 +28,6 @@ register_deactivation_hook( __FILE__, array( 'AmanvaSilentModeAlertForFluentSMTP
 add_action(
 	'plugins_loaded',
 	function () {
-		// WordPress.org-Übersetzungen werden automatisch geladen; der lokale Pfad stellt gebündelte Übersetzungen bereit.
-		load_plugin_textdomain(
-			'amanva-silent-mode-alert-for-fluentsmtp',
-			false,
-			dirname( plugin_basename( __FILE__ ) ) . '/languages'
-		);
 		$amanva_silent_mode_alert = AmanvaSilentModeAlertForFluentSMTP\AmanvaSilentModeAlert::instance();
 		$amanva_silent_mode_alert->register();
 		add_filter(
