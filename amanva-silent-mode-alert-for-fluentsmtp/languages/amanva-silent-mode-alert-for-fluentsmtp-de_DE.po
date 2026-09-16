@@ -20,7 +20,7 @@ msgstr "Amanva - Silent Mode Alert for FluentSMTP"
 
 msgctxt "Settings page title"
 msgid "Amanva - Silent Mode Alert for FluentSMTP"
-msgstr "Silent Mode Alert for FluentSMTP"
+msgstr "Amanva - Silent Mode Alert for FluentSMTP"
 
 msgid "Silent Mode Alert"
 msgstr "Silent Mode Alert"
@@ -74,5 +74,5 @@ msgstr "Testbenachrichtigung für die E-Mail-Simulation von FluentSMTP auf %s. E
 
 #. translators: %s: URL of the Fluent SMTP notification settings page.
 #, php-format
-msgid "<strong>Attention:</strong> FluentSMTP silent mode is active, but no notification channel is configured. <a href=\"%s\">Configure a channel</a> to receive reminders."
-msgstr "<strong>Achtung:</strong> Die E-Mail-Simulation von FluentSMTP ist aktiv, aber kein Benachrichtigungskanal ist konfiguriert. <a href=\"%s\">Kanal konfigurieren</a>, um Erinnerungen zu erhalten."
+msgid "<strong>Attention:</strong> Amanva - Silent Mode Alert for FluentSMTP requires at least one active FluentSMTP notification channel to work correctly. <a href=\"%s\">Configure a notification channel</a>."
+msgstr "<strong>Achtung:</strong> Für die korrekte Funktion von Amanva - Silent Mode Alert for FluentSMTP ist mindestens ein aktiver Benachrichtigungskanal in FluentSMTP erforderlich. <a href=\"%s\">Benachrichtigungskanal konfigurieren</a>."

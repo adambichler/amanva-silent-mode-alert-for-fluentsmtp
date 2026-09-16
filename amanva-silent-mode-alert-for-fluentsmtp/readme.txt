@@ -16,7 +16,7 @@ Amanva - Silent Mode Alert for FluentSMTP helps WordPress administrators identif
 
 When FluentSMTP silent mode is enabled, the plugin checks this setting at a configurable interval and sends a reminder through every active FluentSMTP notification channel. Telegram, Slack, Discord, and Pushover are supported.
 
-When silent mode is enabled but no FluentSMTP notification channel is configured, the plugin also displays a warning in the WordPress dashboard.
+When Amanva - Silent Mode Alert for FluentSMTP is active but no FluentSMTP notification channel is configured, the plugin displays a warning in the WordPress admin area. The warning is independent of the FluentSMTP silent mode setting.
 
 This independent plugin is not affiliated with, endorsed by, or supported by FluentSMTP.
 
@@ -29,7 +29,7 @@ This independent plugin is not affiliated with, endorsed by, or supported by Flu
 * Temporarily disables reminders until a selected date and time.
 * Automatically clears an expired notification pause.
 * Provides a button to send a test notification from the plugin settings.
-* Displays a prominent dashboard warning when no notification channel is available.
+* Displays a prominent WordPress admin warning when no notification channel is available.
 * Uses German as the default language and supports translations.
 
 == Requirements ==
@@ -56,7 +56,7 @@ No. The plugin uses the configured FluentSMTP notification channels. It does not
 
 = What happens when no notification channel is configured? =
 
-While silent mode is enabled, a warning is displayed in the WordPress dashboard. It links directly to the FluentSMTP notification settings.
+When Amanva - Silent Mode Alert for FluentSMTP is active without a configured FluentSMTP notification channel, a warning is displayed in the WordPress admin area. It links directly to the FluentSMTP notification settings and is shown regardless of whether silent mode is enabled.
 
 = What is the default check interval? =
 
@@ -98,6 +98,7 @@ Review the selected service's terms and privacy policy before enabling a channel
 
 = 1.0.7 =
 * Improved validation and handling of notification pause values.
+* Displays the missing-channel warning regardless of the FluentSMTP silent mode setting.
 
 = 1.0.6 =
 * Preserved valid notification pause values and added validation for past dates.
@@ -113,7 +114,7 @@ Review the selected service's terms and privacy policy before enabling a channel
 * Renamed the WordPress settings menu item to Silent Mode Alert.
 
 = 1.0.2 =
-* Updated the plugin name, slug, technical identifiers, and text domain to Amanva.
+* Updated the plugin name, slug, technical identifiers, and text domain to Amanva - Silent Mode Alert for FluentSMTP .
 * Corrected the contributor to the WordPress.org account theadam123.
 * Translated the user interface and notification texts into German.
 

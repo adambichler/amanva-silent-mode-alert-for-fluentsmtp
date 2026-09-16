@@ -525,26 +525,18 @@ class AmanvaSilentModeAlert
 	}
 
 	/**
-	 * Shows an admin dashboard warning when silent mode has no delivery channel.
+	 * Shows an admin warning when no delivery channel is configured.
 	 *
 	 * @return void
 	 */
 	public function show_missing_channel_notice()
 	{
-		if (! current_user_can('manage_options') || ! function_exists('fluentMailGetSettings')) {
+		if (
+			! current_user_can('manage_options')
+			|| ! class_exists('FluentMail\\App\\Services\\Notification\\Manager')
+		) {
 			return;
 		}
-
-		$screen = get_current_screen();
-		if (! $screen || 'dashboard' !== $screen->base) {
-			return;
-		}
-
-		$fluent_settings = fluentMailGetSettings(array(), false);
-		if (empty($fluent_settings['misc']['simulate_emails']) || 'yes' !== $fluent_settings['misc']['simulate_emails'] || ! class_exists('FluentMail\\App\\Services\\Notification\\Manager')) {
-			return;
-		}
-
 		$manager = new \FluentMail\App\Services\Notification\Manager();
 		if ($manager->getActiveChannels()) {
 			return;
@@ -556,7 +548,7 @@ class AmanvaSilentModeAlert
 				echo wp_kses_post(
 					sprintf(
 						/* translators: %s: URL of the Fluent SMTP notification settings page. */
-						__('<strong>Attention:</strong> FluentSMTP silent mode is active, but no notification channel is configured. <a href="%s">Configure a channel</a> to receive reminders.', 'amanva-silent-mode-alert-for-fluentsmtp'),
+						__('<strong>Attention:</strong> Amanva - Silent Mode Alert for FluentSMTP requires at least one active FluentSMTP notification channel to work correctly. <a href="%s">Configure a notification channel</a>.', 'amanva-silent-mode-alert-for-fluentsmtp'),
 						esc_url(admin_url('options-general.php?page=fluent-mail#/notification-settings'))
 					)
 				);
